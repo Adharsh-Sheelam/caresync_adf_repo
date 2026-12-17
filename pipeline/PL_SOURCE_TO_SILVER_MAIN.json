@@ -34,14 +34,9 @@
 			{
 				"name": "ingest all tables",
 				"type": "ForEach",
-				"dependsOn": [
-					{
-						"activity": "Read source tables list",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
+				"dependsOn": [],
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
