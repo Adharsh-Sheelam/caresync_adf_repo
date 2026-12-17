@@ -3,7 +3,7 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "Read Source Tables List",
+				"name": "Read Tables Details",
 				"type": "Lookup",
 				"dependsOn": [],
 				"policy": {
@@ -71,7 +71,7 @@
 					"source": {
 						"type": "PostgreSqlV2Source",
 						"query": {
-							"value": "select * from PUBLIC.@{activity('Read Source Tables List').output.firstRow.source_table_name}",
+							"value": "select * from PUBLIC.@{activity('Read Tables Details').output.firstRow.source_table_name }\n\n@{if(equals(activity('Read Tables Details').output.firstRow.load_type, 'Full'),\n        '',\n        concat(\n            'where' ,activity('Read Tables Details').output.firstRow.watermark_column,' >', '''',variables('watermark_value'), '''' ))\n}\n",
 							"type": "Expression"
 						},
 						"queryTimeout": "02:00:00"
@@ -108,7 +108,7 @@
 						"parameters": {
 							"container": "landing",
 							"folder": {
-								"value": "@concat(\n    activity('Read Source Tables List').output.firstRow.source_system,'/',activity('Read Source Tables List').output.firstRow.source_table_name, '/', \n    variables('start_time')\n)",
+								"value": "@concat(\n    activity('Read Tables Details').output.firstRow.source_system,'/',activity('Read Tables Details').output.firstRow.source_table_name, '/', \n    variables('start_time')\n)",
 								"type": "Expression"
 							}
 						}
@@ -138,11 +138,11 @@
 					"notebookPath": "/caresync-repo/caresync-adb-repo/landing_to_bronze",
 					"baseParameters": {
 						"source_system": {
-							"value": "@activity('Read Source Tables List').output.firstRow.source_system\r\n",
+							"value": "@activity('Read Tables Details').output.firstRow.source_system\n",
 							"type": "Expression"
 						},
 						"table_name": {
-							"value": "@activity('Read Source Tables List').output.firstRow.bronze_table_name",
+							"value": "@activity('Read Tables Details').output.firstRow.bronze_table_name",
 							"type": "Expression"
 						},
 						"landing_timestamp": {
@@ -179,11 +179,19 @@
 					"notebookPath": "/caresync-repo/caresync-adb-repo/bronze_to_silver",
 					"baseParameters": {
 						"table_name": {
-							"value": "@activity('Read Source Tables List').output.firstRow.silver_table_name",
+							"value": "@activity('Read Tables Details').output.firstRow.silver_table_name",
 							"type": "Expression"
 						},
 						"landing_timestamp": {
 							"value": "@variables('start_time')",
+							"type": "Expression"
+						},
+						"load_type": {
+							"value": "@activity('Read watermark').output.firstRow.load_type",
+							"type": "Expression"
+						},
+						"merge_keys": {
+							"value": "@coalesce(activity('Read watermark').output.firstRow.merge_keys, '')",
 							"type": "Expression"
 						}
 					}
@@ -240,7 +248,7 @@
 						]
 					},
 					{
-						"activity": "Read Source Tables List",
+						"activity": "Read Tables Details",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -249,7 +257,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
-						"value": "@not(equals(activity('Read Source Tables List').output.firstRow.load_type,'Full'))",
+						"value": "@not(equals(activity('Read Tables Details').output.firstRow.load_type,'Full'))",
 						"type": "Expression"
 					},
 					"ifTrueActivities": [
@@ -303,6 +311,56 @@
 									"value": "@activity('Read watermark').output.firstRow.watermark_value\n",
 									"type": "Expression"
 								}
+							}
+						}
+					]
+				}
+			},
+			{
+				"name": "checking load type and update watermark",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "Update Success Status",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@not(equals(activity('Read Tables Details').output.firstRow.load_type,'Full'))",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "update watermark",
+							"type": "Script",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"linkedServiceName": {
+								"referenceName": "LS_AzureSqlDatabase1",
+								"type": "LinkedServiceReference"
+							},
+							"typeProperties": {
+								"scripts": [
+									{
+										"type": "Query",
+										"text": {
+											"value": "update ctrl.watermark set watermark_value = SYSUTCDATETIME() where table_id = @{pipeline().parameters.table_id};",
+											"type": "Expression"
+										}
+									}
+								],
+								"scriptBlockExecutionTimeout": "02:00:00"
 							}
 						}
 					]
