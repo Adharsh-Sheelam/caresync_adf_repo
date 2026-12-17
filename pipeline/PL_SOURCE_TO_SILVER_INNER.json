@@ -51,6 +51,8 @@
 			{
 				"name": "source to landing",
 				"type": "Copy",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "Read Source Tables List",
@@ -124,6 +126,8 @@
 			{
 				"name": "landing to bronze",
 				"type": "DatabricksNotebook",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "source to landing",
@@ -165,6 +169,8 @@
 			{
 				"name": "bronze to silver",
 				"type": "DatabricksNotebook",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "landing to bronze",
@@ -202,6 +208,8 @@
 			{
 				"name": "Update Success Status",
 				"type": "Script",
+				"state": "Inactive",
+				"onInactiveMarkAs": "Succeeded",
 				"dependsOn": [
 					{
 						"activity": "bronze to silver",
