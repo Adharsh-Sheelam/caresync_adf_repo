@@ -434,7 +434,7 @@
 													"value": "@activity('Read Tables Details').output.firstRow.source_path",
 													"type": "Expression"
 												},
-												"container": "source"
+												"container": "landing"
 											}
 										}
 									],
