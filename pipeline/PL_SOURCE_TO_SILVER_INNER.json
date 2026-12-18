@@ -43,7 +43,7 @@
 				"typeProperties": {
 					"variableName": "start_time",
 					"value": {
-						"value": "@formatDateTime(utcNow(), 'yyyy-MM-dd_hh:mm:ss')",
+						"value": "@formatDateTime(utcNow(), 'yyyy-MM-dd_HH:mm:ss')",
 						"type": "Expression"
 					}
 				}
@@ -138,7 +138,7 @@
 					"notebookPath": "/caresync-repo/caresync-adb-repo/landing_to_bronze",
 					"baseParameters": {
 						"source_system": {
-							"value": "@activity('Read Tables Details').output.firstRow.source_system\n",
+							"value": "@trim(activity('Read Tables Details').output.firstRow.source_system)",
 							"type": "Expression"
 						},
 						"table_name": {
@@ -330,7 +330,12 @@
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
-						"value": "@not(equals(activity('Read Tables Details').output.firstRow.load_type, 'Full'))",
+						"value": "@not(
+    equals(
+        toLower(trim(activity('Read Tables Details').output.firstRow.load_type)),
+        'full'
+    )
+)",
 						"type": "Expression"
 					},
 					"ifTrueActivities": [
