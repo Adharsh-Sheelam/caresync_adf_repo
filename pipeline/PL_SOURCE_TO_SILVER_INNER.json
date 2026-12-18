@@ -53,7 +53,7 @@
 				"type": "DatabricksNotebook",
 				"dependsOn": [
 					{
-						"activity": "Switch1",
+						"activity": "check source system",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -80,6 +80,10 @@
 						},
 						"landing_timestamp": {
 							"value": "@variables('start_time')",
+							"type": "Expression"
+						},
+						"source_file_format": {
+							"value": "@coalesce( activity('Read Tables Details').output.firstRow.source_file_format)",
 							"type": "Expression"
 						}
 					}
@@ -254,7 +258,7 @@
 				"type": "IfCondition",
 				"dependsOn": [
 					{
-						"activity": "Update Success Status",
+						"activity": "bronze to silver",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -300,7 +304,7 @@
 				}
 			},
 			{
-				"name": "Switch1",
+				"name": "check source system",
 				"type": "Switch",
 				"dependsOn": [
 					{
@@ -318,7 +322,69 @@
 					},
 					"cases": [
 						{
-							"value": "neon_postgres"
+							"value": "neon_postgres",
+							"activities": [
+								{
+									"name": "source to landing",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "PostgreSqlV2Source",
+											"query": {
+												"value": "@concat(\n    'SELECT * FROM PUBLIC.',\n    activity('Read Tables Details').output.firstRow.source_table_name,\n    if(\n        equals(\n            toLower(trim(activity('Read Tables Details').output.firstRow.load_type)),\n            'full'\n        ),\n        '',\n        concat(\n            ' where ',\n            activity('Read Tables Details').output.firstRow.watermark_column,\n            ' > ',\n            '''',\n            variables('watermark_value'),\n            ''''\n        )\n    )\n)",
+												"type": "Expression"
+											},
+											"queryTimeout": "02:00:00"
+										},
+										"sink": {
+											"type": "ParquetSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "ParquetWriteSettings"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "DS_PostgreSql",
+											"type": "DatasetReference"
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "DS_Parquet",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": "landing",
+												"folder": {
+													"value": "@concat(\n    activity('Read Tables Details').output.firstRow.source_system,'/',activity('Read Tables Details').output.firstRow.source_table_name, '/', \n    variables('start_time')\n)",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								}
+							]
 						},
 						{
 							"value": "adls_csv",
@@ -340,10 +406,21 @@
 											"type": "BinarySource",
 											"storeSettings": {
 												"type": "AzureBlobFSReadSettings",
-												"recursive": true
+												"recursive": false,
+												"modifiedDatetimeStart": {
+													"value": "@variables('watermark_value')",
+													"type": "Expression"
+												},
+												"deleteFilesAfterCompletion": false
 											},
 											"formatSettings": {
 												"type": "BinaryReadSettings"
+											}
+										},
+										"sink": {
+											"type": "BinarySink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
 											}
 										},
 										"enableStaging": false
@@ -351,71 +428,28 @@
 									"inputs": [
 										{
 											"referenceName": "DS_CSV_Binary",
-											"type": "DatasetReference"
+											"type": "DatasetReference",
+											"parameters": {
+												"folder": {
+													"value": "@activity('Read Tables Details').output.firstRow.source_path",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "DS_CSV_Binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"folder": {
+													"value": "@concat(\n    activity('Read Tables Details').output.firstRow.source_system,'/',activity('Read Tables Details').output.firstRow.source_table_name, '/', \n    variables('start_time')\n)",
+													"type": "Expression"
+												},
+												"container": "landing"
+											}
 										}
 									]
-								}
-							]
-						}
-					],
-					"defaultActivities": [
-						{
-							"name": "source to landing",
-							"type": "Copy",
-							"dependsOn": [],
-							"policy": {
-								"timeout": "0.12:00:00",
-								"retry": 2,
-								"retryIntervalInSeconds": 30,
-								"secureOutput": false,
-								"secureInput": false
-							},
-							"userProperties": [],
-							"typeProperties": {
-								"source": {
-									"type": "PostgreSqlV2Source",
-									"query": {
-										"value": "@concat(\n    'SELECT * FROM PUBLIC.',\n    activity('Read Tables Details').output.firstRow.source_table_name,\n    if(\n        equals(\n            toLower(trim(activity('Read Tables Details').output.firstRow.load_type)),\n            'full'\n        ),\n        '',\n        concat(\n            ' where ',\n            activity('Read Tables Details').output.firstRow.watermark_column,\n            ' > ',\n            '''',\n            variables('watermark_value'),\n            ''''\n        )\n    )\n)",
-										"type": "Expression"
-									},
-									"queryTimeout": "02:00:00"
-								},
-								"sink": {
-									"type": "ParquetSink",
-									"storeSettings": {
-										"type": "AzureBlobFSWriteSettings"
-									},
-									"formatSettings": {
-										"type": "ParquetWriteSettings"
-									}
-								},
-								"enableStaging": false,
-								"translator": {
-									"type": "TabularTranslator",
-									"typeConversion": true,
-									"typeConversionSettings": {
-										"allowDataTruncation": true,
-										"treatBooleanAsNumber": false
-									}
-								}
-							},
-							"inputs": [
-								{
-									"referenceName": "DS_PostgreSql",
-									"type": "DatasetReference"
-								}
-							],
-							"outputs": [
-								{
-									"referenceName": "DS_Parquet",
-									"type": "DatasetReference",
-									"parameters": {
-										"container": "landing",
-										"folder": {
-											"value": "@concat(\n    activity('Read Tables Details').output.firstRow.source_system,'/',activity('Read Tables Details').output.firstRow.source_table_name, '/', \n    variables('start_time')\n)",
-											"type": "Expression"
-										}
-									}
 								}
 							]
 						}
