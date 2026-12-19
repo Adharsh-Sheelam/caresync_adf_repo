@@ -1,0 +1,12 @@
+{
+	"name": "asheelamadf",
+	"properties": {
+		"globalParameters": {
+			"email_receipent": {
+				"type": "string",
+				"value": "adharshsheelam@gmail.com"
+			}
+		}
+	},
+	"location": "eastus"
+}
