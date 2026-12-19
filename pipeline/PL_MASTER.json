@@ -40,6 +40,7 @@
 					},
 					"waitOnCompletion": true,
 					"parameters": {
+						"source_system": "adls_csv",
 						"adf_run_id": {
 							"value": "@pipeline().RunId",
 							"type": "Expression"
