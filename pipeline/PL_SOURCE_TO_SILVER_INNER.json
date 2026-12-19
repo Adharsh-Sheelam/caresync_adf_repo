@@ -68,7 +68,7 @@
 				},
 				"userProperties": [],
 				"typeProperties": {
-					"notebookPath": "/caresync-repo/caresync-adb-repo/landing_to_bronze",
+					"notebookPath": "/caresync-repo/caresync-adb-repo/Landing_to_Bronze",
 					"baseParameters": {
 						"source_system": {
 							"value": "@activity('Read Tables Details').output.firstRow.source_system\n",
