@@ -3,7 +3,7 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "Source to silver Postgres",
+				"name": "Source to silver postgres",
 				"type": "ExecutePipeline",
 				"dependsOn": [],
 				"policy": {
@@ -17,6 +17,7 @@
 					},
 					"waitOnCompletion": true,
 					"parameters": {
+						"source_system": "neon_postgres",
 						"adf_run_id": {
 							"value": "@pipeline().RunId",
 							"type": "Expression"
@@ -52,7 +53,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "Source to silver Postgres",
+						"activity": "Source to silver postgres",
 						"dependencyConditions": [
 							"Succeeded"
 						]
