@@ -601,7 +601,7 @@
 									"type": "Expression"
 								},
 								"source_file_format": {
-									"value": "@coalesce( activity('Read Tables Details').output.firstRow.source_file_format)",
+									"value": "@if(\n    equals(\n        toLower(trim(activity('Read Tables Details').output.firstRow.source_system)),\n        'neon_postgres'\n    ),\n    'parquet',\n    activity('Read Tables Details').output.firstRow.source_file_format\n)",
 									"type": "Expression"
 								}
 							}
@@ -1327,7 +1327,6 @@
 							},
 							"waitOnCompletion": true,
 							"parameters": {
-								"source_system": "adls_csv",
 								"adf_run_id": {
 									"value": "@pipeline().RunId",
 									"type": "Expression"
