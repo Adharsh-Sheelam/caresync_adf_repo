@@ -83,7 +83,7 @@
 				}
 			},
 			{
-				"name": "Execute Pipeline1",
+				"name": "Send Email",
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
