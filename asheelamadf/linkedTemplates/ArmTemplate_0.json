@@ -1039,6 +1039,23 @@
 										],
 										"scriptBlockExecutionTimeout": "02:00:00"
 									}
+								},
+								{
+									"name": "Update pipeline as failed",
+									"type": "Fail",
+									"dependsOn": [
+										{
+											"activity": "Silver to Gold",
+											"dependencyConditions": [
+												"Failed"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"message": "The Gold Notebook failed",
+										"errorCode": "500"
+									}
 								}
 							]
 						}
@@ -1230,6 +1247,16 @@
 											]
 										}
 									],
+									"userProperties": [],
+									"typeProperties": {
+										"message": "inner pipeline failed",
+										"errorCode": "500"
+									}
+								},
+								{
+									"name": "Update pipeline as failed_copy1",
+									"type": "Fail",
+									"dependsOn": [],
 									"userProperties": [],
 									"typeProperties": {
 										"message": "inner pipeline failed",
