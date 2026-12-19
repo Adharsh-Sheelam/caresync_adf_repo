@@ -408,7 +408,7 @@
 												"type": "AzureBlobFSReadSettings",
 												"recursive": false,
 												"modifiedDatetimeStart": {
-													"value": "@variables('watermark_value')",
+													"value": "@if(\n    equals(\n        toLower(trim(activity('Read Tables Details').output.firstRow.load_type)),\n        'full'\n    ),\n    null,\n    variables('watermark_value')\n)",
 													"type": "Expression"
 												},
 												"deleteFilesAfterCompletion": false
